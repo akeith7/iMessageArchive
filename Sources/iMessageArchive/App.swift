@@ -111,15 +111,12 @@ struct ArchiveTab: View {
 
 struct SearchTab: View {
     @EnvironmentObject var model: AppModel
-    @State private var text = ""
-    @State private var who = ""
-
     var body: some View {
         VStack {
             HStack {
-                TextField("Words to find", text: $text).onSubmit { model.search(text, who: who) }
-                TextField("Person (optional)", text: $who).frame(width: 180).onSubmit { model.search(text, who: who) }
-                Button("Search") { model.search(text, who: who) }.disabled(model.busy)
+                TextField("Words to find", text: $model.searchText).onSubmit { model.search() }
+                TextField("Person (optional)", text: $model.searchWho).frame(width: 180).onSubmit { model.search() }
+                Button("Search") { model.search() }.disabled(model.busy)
             }
             List(model.hits) { hit in
                 VStack(alignment: .leading, spacing: 2) {
@@ -138,8 +135,6 @@ struct SearchTab: View {
 
 struct ThreadsTab: View {
     @EnvironmentObject var model: AppModel
-    @State private var selection = Set<String>()
-
     private var marked: Int { model.threads.filter { $0.action == "delete" }.count }
 
     var body: some View {
@@ -151,12 +146,12 @@ struct ThreadsTab: View {
                 .frame(width: 240)
                 Spacer()
                 Text("Select one or many, then:").foregroundStyle(.secondary)
-                Button("Mark delete") { model.mark("delete", selection) }
-                Button("Mark keep") { model.mark("keep", selection) }
-                Button("Clear mark") { model.mark(nil, selection) }
+                Button("Mark delete") { model.mark("delete") }
+                Button("Mark keep") { model.mark("keep") }
+                Button("Clear mark") { model.mark(nil) }
             }
             .disabled(model.busy)
-            Table(model.threads, selection: $selection) {
+            Table(model.threads, selection: $model.selection) {
                 TableColumn("Mark") { t in
                     Text(t.action ?? "").foregroundStyle(t.action == "delete" ? Color.red : Color.green)
                 }
@@ -181,10 +176,7 @@ struct DeleteSheet: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
     let plan: DeletePlan
-    @State private var typed = ""
-    @State private var onlyFirst = true
-
-    private var jobs: [DeleteJob] { onlyFirst ? Array(plan.jobs.prefix(1)) : plan.jobs }
+    private var jobs: [DeleteJob] { model.deleteOnlyFirst ? Array(plan.jobs.prefix(1)) : plan.jobs }
     private var phrase: String { "DELETE \(jobs.count)" }
 
     var body: some View {
@@ -206,9 +198,9 @@ struct DeleteSheet: View {
                 }
             }
             .frame(minHeight: 220)
-            Toggle("Delete only the first thread, so I can check the result", isOn: $onlyFirst)
+            Toggle("Delete only the first thread, so I can check the result", isOn: $model.deleteOnlyFirst)
             HStack {
-                TextField("Type \(phrase) to confirm", text: $typed).frame(width: 240)
+                TextField("Type \(phrase) to confirm", text: $model.deleteConfirmation).frame(width: 240)
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("Delete") {
@@ -216,7 +208,7 @@ struct DeleteSheet: View {
                     dismiss()
                     model.delete(chosen)
                 }
-                .disabled(jobs.isEmpty || typed != phrase)
+                .disabled(jobs.isEmpty || model.deleteConfirmation != phrase)
             }
         }
         .padding()

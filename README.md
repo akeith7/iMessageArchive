@@ -9,7 +9,7 @@ down to this Mac: `~/Library/Messages/chat.db` and the `Attachments` folder.
 
 ## Build and run
 
-You need Xcode or the Xcode Command Line Tools (`xcode-select --install`).
+You need the Xcode Command Line Tools (`xcode-select --install`) or Xcode.
 
 ```sh
 git clone https://github.com/akeith7/iMessageArchive.git
