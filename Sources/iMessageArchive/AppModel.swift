@@ -25,6 +25,14 @@ final class AppModel: ObservableObject {
     @Published var hits: [SearchHit] = []
     @Published var plan: DeletePlan?
 
+    // View state lives here rather than in @State properties. On macOS 27 the
+    // Command Line Tools cannot compile @State without a full Xcode install.
+    @Published var searchText = ""
+    @Published var searchWho = ""
+    @Published var selection = Set<String>()
+    @Published var deleteOnlyFirst = true
+    @Published var deleteConfirmation = ""
+
     let dbPath = Source.defaultDatabase
     private var mountedImage: URL?
 
@@ -144,7 +152,8 @@ final class AppModel: ObservableObject {
 
     // MARK: Search and threads
 
-    func search(_ text: String, who: String) {
+    func search() {
+        let text = searchText, who = searchWho
         withArchive({ archive, _ in try archive.search(text, who: who) }, then: { found in self.hits = found })
     }
 
@@ -163,8 +172,8 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func mark(_ action: String?, _ guids: Set<String>) {
-        let list = Array(guids)
+    func mark(_ action: String?) {
+        let list = Array(selection)
         withArchive({ archive, _ in try archive.mark(action, guids: list) }, then: { _ in self.reloadThreads() })
     }
 
@@ -175,7 +184,11 @@ final class AppModel: ObservableObject {
         withArchive({ archive, report -> DeletePlan in
             report("Verifying the archive before deleting anything…")
             return try Deleter.plan(archive, dbPath: db)
-        }, then: { made in self.plan = made })
+        }, then: { made in
+            self.deleteOnlyFirst = true
+            self.deleteConfirmation = ""
+            self.plan = made
+        })
     }
 
     func delete(_ jobs: [DeleteJob]) {
